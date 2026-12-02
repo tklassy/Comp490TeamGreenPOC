@@ -1,0 +1,28 @@
+.saved-price-editor {
+  grid-column: 1 / -1;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+#saved-price-controls h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+#saved-price-controls p {
+  margin: .35rem 0 .65rem;
+  color: var(--muted);
+  font-size: .9rem;
+}
+
+#saved-price-current { color: var(--ink); }
+.saved-price-presets { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .75rem; }
+.saved-price-presets .button { min-height: 2.35rem; padding: .35rem .85rem; }
+.saved-price-presets [aria-pressed="true"] { background: var(--green); color: white; }
+.saved-price-editor input { max-width: 16rem; }
+#saved-price-actions { margin-top: .65rem; }
+#saved-price-actions a { display: block; margin-top: .5rem; }
+#saved-price-status { margin: .45rem 0 0; color: var(--ink); font-size: .87rem; }
+#saved-price-status:empty { margin: 0; }

@@ -1,12 +1,18 @@
 # Resellio
 
-Team Green’s COMP 490 proof of concept takes a seller from one item photo to a listing they can edit and export. Try the team’s headphone example to see how the app handles a missing brand or model.
+Team Green's COMP 490 proof of concept turns photos of an item into an editable, priced listing and a simulated marketplace post.
 
 ![Resellio listing studio with photo upload and the team’s headphone example](docs/listing-studio.png)
 
 ## Run locally
 
-From the root of this repository, start the server with Python 3.10 or newer. The demo uses the Python standard library and runs without a package install or an API key.
+On Windows, double-click **ResellioLauncher.cmd**. Choose **Open in browser** for the default browser or **Open as app** for a dedicated web app window using an installed copy of Google Chrome or Microsoft Edge. Both modes connect to the same local server and account database. To use live identification and pricing, choose **Enter API Key**, paste the key into the masked field, and choose **Save key**. The launcher keeps the entered key in memory until it closes. Manual entry works without a key.
+
+The launcher finds Python 3.10 or newer, including installations bundled with Unity WebGL. Leave the launcher open during use. **Close** or the launcher's **X** shuts down the local server.
+
+The app window has its own browser profile. Sign in once in each launch mode to access the same saved listings. Closing the app window leaves the launcher available to reopen it. Closing the launcher ends the local session with the API key and closes its app window.
+
+The sample runs without a package install or API key. You can also start the server manually from the project folder with Python 3.10 or newer.
 
 ```powershell
 py -3 server.py
@@ -16,30 +22,61 @@ On macOS or Linux, use `python3 server.py`. Open [Resellio on localhost](http://
 
 ## Try the demo
 
-1. Select the sample headphones and identify the item. This path uses a saved result for the team’s example photo and works offline.
-2. Review the suggested category and color. The brand and model are unknown. Leave them blank or enter details you can verify from the item.
-3. Confirm the details to generate a draft. Edit the title or description, then copy the listing or download it as a text file.
+1. From Home, sign in, create a local account, or continue as a guest. Choose **Sell an item** and select or drop up to five photos of the same item. The first photo is the cover. You can add, remove, or reorder photos before choosing **Start**. For an offline walkthrough, use the sample photo with **Enter details manually** to open its prepared details.
+2. Review the identification. When you add photos on **Item details**, choose **Identify these additional photos with Black Box** to request suggestions and select which ones to apply. Enter the product name, condition, included accessories, or testing notes. These details carry through to the draft and price check.
+3. Choose **Create listing draft**. The amber spinner marks the initial estimate while the price check runs. A completed check has a green outline. Choose a pricing strategy, type an exact asking price, or move the slider in $1 steps. The slider runs from $0 to twice the Resellio recommended price, rounded up to a whole dollar. Its upper limit is $1,000 when the price is unknown, and typing a higher amount extends it.
+4. Choose **eBay**, **Facebook Marketplace**, or **OfferUp** and set the destination options. Preview the branded listing and select a thumbnail to inspect that view. Choose **Post simulated listing** to save it to your signed-in account. Guest posts last in the current tab and can be saved by signing in from the preview.
+5. Open **Account** and select a saved listing card. **Set new price** offers a manual amount and shortcuts of -30%, -15%, and +15% based on the currently saved price. Select **Save new price** to apply the adjustment. To remove a listing and its photos, choose **Delete** on its card and confirm the listing title in the dialog.
 
-You can also upload your own JPEG, PNG or WebP file up to 8 MiB and fill in the details manually. The listing draft uses the details you confirm. Pricing research and direct marketplace publishing are future work.
+The built-in local demo account uses username `dev` and password `dev`. Anyone using those credentials on the same server shares its listings. Create a separate account for your own history. On Windows, the local database is stored at `%LOCALAPPDATA%\Resellio\accounts.sqlite3`. Uploaded listing photos are saved as resized JPEG previews. Posts stay in Resellio.
 
-## Try live identification
+Uploads support JPEG, PNG, and WebP, up to 8 MiB per photo and 20 MiB combined. A cover photo and detail shots of the label, condition, or accessories give the seller more evidence to review.
 
-Set `OPENAI_API_KEY` in the environment of the terminal running the server, then restart it. `OPENAI_MODEL` can select another model that supports image input and structured outputs. The default is `gpt-4.1-mini`.
+The workflow buttons open the available steps for the current item. Use **Photo** to revisit the selected photo, **Item details** to correct an identification, or **Listing draft** to edit the wording and asking price. Changes to reviewed details update generated copy. Wording and prices you have edited are preserved.
 
-Choose a photo and request identification. The Python server sends the image to OpenAI and validates the returned fields before displaying them. The API key stays on the server. Live requests use the configured account’s API billing. The sample and manual paths run locally.
+### How the asking price works
+
+Creating a draft starts pricing automatically. The studio first checks the reviewed item against dated sales saved in this repository. The records include selected Xbox consoles with a controller and Sony headphones with a case. Each record links to the original sold listing.
+
+When a qualifying set of completed sales matches the model, condition, and included accessories, the studio uses those prices to suggest a **Quick sale**, **Recommended**, or **Maximum profit** asking price. The three targets are the 25th, 50th, and 75th percentiles of the matching sale prices, including shipping and before tax. Seller fees and expenses still apply. Follow the source links to inspect the sales.
+
+When exact sales are scarce, the Black Box price check estimates a US asking price from the item's type, model, condition, included accessories and the cost of a comparable replacement. One or two matching sales can support an initial estimate. Damaged or untested items are valued as-is. While the check runs, the studio shows a photo or saved reference estimate if available. It fills in the chosen pricing strategy when the result arrives. An amount you type or choose with the slider takes precedence, including zero.
+
+The **price confidence** bar measures the evidence behind the Resellio recommended price, including when you choose a different asking price. Red covers 0-39%, amber 40-79%, and green 80-100%. Recent, closely grouped prices from several distinct matching sales score higher. A Black Box estimate without matching sales scores lower. The reasons beside the bar describe the evidence for the current item. If the item remains unidentifiable or no usable estimate is available, a clearly marked **$1 placeholder** carries 0% confidence. A genuine $1 sale uses the same evidence rules as any other amount.
+
+For an uploaded item, a configured OpenAI API key enables the background check when saved sales are insufficient. Resellio sends the reviewed details and price-relevant notes. If the search cannot provide a usable value, Resellio can make one additional text-only request for an independent estimate. It also double-checks a $1 estimate when no matching sale supports that amount. Both requests may incur API charges. The prepared sample runs offline. Marketplace posting is simulated locally.
+
+## Black Box identification
+
+1. Open **ResellioLauncher.cmd**, choose **Enter API Key**, save the masked key, and open either launch mode. Select **Check connection** on the website if you added the key after opening it.
+2. Choose or drop the photos, select **Black Box identification** or **Enter details manually**, and press **Start**. Black Box sends the ordered photos together with the [identification prompt](web/assets/recognition-prompt.txt) in one request. Manual entry opens the item details for you to complete. A later check of additional photos includes the new views and up to one earlier photo for context.
+3. Before pressing **Start**, open **Advanced** to select the models independently for photo identification, completed-sales research, and the text-only fallback estimate. API usage is billed to the account associated with the key when a request runs.
+
+| Option in the studio | API model |
+| --- | --- |
+| High - 6.2A (default) | `gpt-6.2-astra` |
+| Medium - 6.2S | `gpt-6.2-sol` |
+| Low - 6.1T | `gpt-6.1-terra` |
+
+The launcher also accepts `OPENAI_API_KEY` from its environment at startup. The studio sends the selected model for each request with medium reasoning effort. Completed-sales research starts when a draft needs live pricing. The text-only estimate is conditional. The prepared sample can run entirely offline.
 
 ## Project layout
 
 | Path | Purpose |
 | --- | --- |
 | `server.py` | Serves the web app and handles identification requests |
+| `desktop_launcher.py` | Windows launcher and masked key entry |
+| `accounts.py` | Local accounts, sessions, and saved simulated listings |
+| `recognition/` | Price research, estimate validation, and earlier classifier materials |
 | `web/` | Photo selection, editable review, listing generation and export |
-| `tests/` | Backend regression tests with simulated provider responses |
+| `tests/` | Identification, launcher, pricing, and listing-copy regression tests |
 
 Run the tests from the repository root.
 
 ```powershell
 py -3 -m unittest discover -s tests -v
 ```
+
+With Node.js installed, run `node --test` from the project folder to check listing copy, seller corrections, price adjustments, and pricing confidence.
 
 The headphone photo is the example used in Team Green’s first presentation. [Project roadmap](https://tklassy.github.io/Comp490TeamGreenWebpage/roadmap.html) · [Source photo](https://github.com/tklassy/Comp490TeamGreenWebpage/blob/main/assets/headphones.webp)

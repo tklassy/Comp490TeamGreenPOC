@@ -4,9 +4,23 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#faf8ef">
+  <link rel="icon" href="./assets/resellio.ico">
   <title>Listing studio · Resellio</title>
   <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./account.css">
+  <link rel="stylesheet" href="./saved-price.css">
+  <link rel="stylesheet" href="./photos.css">
+  <script src="./listing-copy.js" defer></script>
+  <script src="./sale-link.js" defer></script>
+  <script src="./price-benchmarks.js" defer></script>
+  <script src="./pricing.js" defer></script>
+  <script src="./price-confidence.js" defer></script>
+  <script src="./price-panel.js" defer></script>
+  <script src="./photos.js" defer></script>
   <script src="./app.js" defer></script>
+  <script src="./marketplace.js" defer></script>
+  <script src="./saved-price.js" defer></script>
+  <script src="./account-ui.js" defer></script>
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute">
@@ -20,87 +34,267 @@
     </defs>
   </svg>
   <header class="site-header">
-    <span class="brand"><span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#icon-tag"/></svg></span>Resellio</span>
-    <a class="project-link" href="https://tklassy.github.io/Comp490TeamGreenWebpage/" target="_blank" rel="noopener">Project site <svg class="icon" aria-hidden="true"><use href="#icon-external"/></svg></a>
+    <a class="brand" id="brand-home" href="#home" aria-label="Resellio home"><span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#icon-tag"/></svg></span>Resellio</a>
+    <nav class="site-nav" aria-label="Main navigation">
+      <a href="#sell" id="nav-sell">Sell an item</a>
+      <a href="#account" id="nav-account">Account</a>
+      <a href="#about" id="nav-about">About</a>
+    </nav>
   </header>
   <main class="shell">
+    <section id="home-page" class="account-page home-page" aria-labelledby="home-title">
+      <div class="home-intro">
+        <h1 id="home-title" tabindex="-1">Your resale workspace</h1>
+        <p>Start with up to five photos of one item. Review its details, set an asking price, and preview your marketplace listing.</p>
+        <div id="home-guest-actions" class="home-action-group">
+          <div class="actions"><a id="home-sell" class="button primary" href="#signin" data-return-to="studio">Sell an item <svg class="icon" aria-hidden="true"><use href="#icon-arrow"/></svg></a><a id="home-guest" class="button secondary" href="#sell">Continue as guest</a></div>
+          <div class="home-auth-links"><a id="home-signin" class="text-button" href="#signin">Sign in</a><a id="home-signup" class="text-button" href="#signup">Create account</a></div>
+        </div>
+        <div id="home-user-actions" class="home-action-group" hidden>
+          <p id="home-user"></p>
+          <div class="actions"><a class="button primary" href="#sell">Sell an item</a><a class="button secondary" href="#account">View saved listings</a></div>
+        </div>
+      </div>
+      <figure class="home-photo"><img src="./assets/headphones.webp" alt="Black over-ear headphones beside a blank paper tag"></figure>
+    </section>
+    <section id="about-page" class="account-page about-page" aria-labelledby="about-title" hidden>
+      <div class="about-copy">
+        <h1 id="about-title" tabindex="-1">About Resellio</h1>
+        <p>Resellio is a senior design project at California State University, Northridge (CSUN). It helps sellers turn photos of secondhand items into marketplace listings.</p>
+        <p>The team uses project management to plan and test each stage of listing creation. Agentic workflows connect photo identification, price research, and description writing. Sellers review the details and set an asking price before previewing a simulated post.</p>
+      </div>
+      <div class="about-resources">
+        <h2>Project resources</h2>
+        <ul>
+          <li><a href="https://tklassy.github.io/Comp490TeamGreenWebpage/" target="_blank" rel="noopener noreferrer">Project site <svg class="icon" aria-hidden="true"><use href="#icon-external"/></svg></a><p>Project plans and design documents</p></li>
+          <li><a href="https://github.com/tklassy/Comp490TeamGreenPOC" target="_blank" rel="noopener noreferrer">Source code <svg class="icon" aria-hidden="true"><use href="#icon-external"/></svg></a><p>Proof-of-concept repository on GitHub</p></li>
+        </ul>
+      </div>
+    </section>
+    <section id="auth-page" class="account-page" aria-labelledby="auth-title" hidden>
+      <div class="auth-card">
+        <h1 id="auth-title" tabindex="-1">Sign in</h1>
+        <p id="auth-intro">Sign in to view and edit listings saved to this Resellio server.</p>
+        <form id="auth-form">
+          <label class="field">Username<input id="auth-username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" required aria-describedby="auth-username-hint"></label>
+          <p class="auth-field-hint" id="auth-username-hint" hidden>Use 3–32 letters, numbers, periods, underscores, or dashes. Start with a letter or number.</p>
+          <label class="field">Password<input id="auth-password" name="password" type="password" autocomplete="current-password" maxlength="128" required aria-describedby="auth-password-hint auth-error"></label>
+          <p class="auth-field-hint" id="auth-password-hint" hidden>Use at least 8 characters.</p>
+          <p id="auth-error" class="notice error" role="alert" hidden></p>
+          <button id="auth-submit" class="button primary" type="submit">Sign in</button>
+        </form>
+        <div class="auth-links"><a id="auth-switch" href="#signup">Create an account</a><a href="#sell">Continue as guest</a></div>
+      </div>
+    </section>
+    <section id="account-page" class="account-page" aria-labelledby="account-title" hidden>
+      <div class="account-heading">
+        <div><h1 id="account-title" tabindex="-1">Your account</h1><p id="account-owner"></p></div>
+        <button id="account-logout" type="button" class="button secondary" hidden>Sign out</button>
+      </div>
+      <p id="account-status" role="status"></p>
+      <div id="account-signin" class="account-empty" hidden>
+        <h2>Save your listings</h2><p>Sign in or create an account to keep your simulated posts and edit them later.</p>
+        <div class="actions"><a href="#signin" class="button primary">Sign in</a><a href="#signup" class="button secondary">Create account</a><a href="#sell" class="text-button">Continue as guest</a></div>
+      </div>
+      <div id="account-content" hidden>
+        <div class="account-list-heading"><h2 id="saved-listings-title" tabindex="-1">Saved listings</h2><a href="#sell" class="button secondary">Sell an item</a></div>
+        <p id="account-action-status" role="status" aria-atomic="true"></p>
+        <p id="account-empty" class="account-empty" hidden>Your simulated posts will appear here.</p>
+        <ul id="saved-listings" class="saved-listings"></ul>
+      </div>
+      <dialog id="delete-listing-dialog" aria-labelledby="delete-listing-title" aria-describedby="delete-listing-description">
+        <h2 id="delete-listing-title">Delete saved listing?</h2>
+        <p id="delete-listing-description"><strong id="delete-listing-name"></strong> will be permanently removed from your Resellio account.</p>
+        <p id="delete-listing-status" role="status" aria-atomic="true"></p>
+        <div class="actions">
+          <button type="button" id="delete-listing-cancel" class="button secondary" autofocus>Cancel</button>
+          <button type="button" id="delete-listing-confirm" class="button delete-confirm">Delete listing</button>
+        </div>
+      </dialog>
+    </section>
+    <div id="studio-page" hidden>
     <div class="hero">
       <h1>Listing studio</h1>
-      <p>Turn an item photo into a listing you can edit and share.</p>
+      <p>Create a resale listing from your item photos, then review its details and set an asking price.</p>
     </div>
     <div class="workspace">
-      <aside class="steps" aria-label="Listing progress">
+      <nav class="steps" aria-label="Listing steps">
         <h2 class="rail-heading">Your workflow</h2>
         <ol class="step-list">
-          <li class="step is-active" aria-current="step"><span class="step-count">01</span><span class="step-text"><strong>Item photo</strong><small>Choose your image</small></span></li>
-          <li class="step"><span class="step-count">02</span><span class="step-text"><strong>Review details</strong><small>Confirm what’s visible</small></span></li>
-          <li class="step"><span class="step-count">03</span><span class="step-text"><strong>Listing draft</strong><small>Edit and export</small></span></li>
+          <li><button class="step is-active" type="button" data-workflow-step="photo" aria-current="step"><span class="step-count" aria-hidden="true">01</span><span class="step-text"><strong>Photos</strong><small>Choose item photos</small></span></button></li>
+          <li><button class="step" type="button" data-workflow-step="review" disabled><span class="step-count" aria-hidden="true">02</span><span class="step-text"><strong>Item details</strong><small>Review the item</small></span></button></li>
+          <li><button class="step" type="button" data-workflow-step="draft" disabled><span class="step-count" aria-hidden="true">03</span><span class="step-text"><strong>Listing draft</strong><small>Set the asking price</small></span></button></li>
+          <li><button class="step" type="button" data-workflow-step="marketplace" disabled><span class="step-count" aria-hidden="true">04</span><span class="step-text"><strong>Marketplace preview</strong><small>Preview the post</small></span></button></li>
         </ol>
-      </aside>
+      </nav>
       <section class="work-panel" aria-labelledby="panel-title">
         <header class="panel-heading">
-          <p id="panel-step" class="panel-kicker">Step 01 of 03</p>
-          <h2 id="panel-title" tabindex="-1">Add an item photo</h2>
-          <p id="panel-description" class="panel-description">Upload a clear photo of one item, or try the studio with our sample.</p>
+          <p id="panel-step" class="panel-kicker">Step 01 of 04</p>
+          <h2 id="panel-title" tabindex="-1">Add item photos</h2>
+          <p id="panel-description" class="panel-description">Choose a cover photo and up to four detail shots of the same item, or try the sample.</p>
         </header>
         <div id="app-error" class="notice error" role="alert" hidden></div>
         <div id="intake-view" class="intake-grid">
           <div id="upload-zone" class="upload-zone">
             <span class="upload-icon"><svg class="icon" aria-hidden="true"><use href="#icon-upload"/></svg></span>
-            <h3 class="upload-title">Drop your photo here</h3>
-            <p class="upload-caption" id="upload-rules">JPG, PNG or WebP · Up to 8 MB</p>
-            <button id="choose-photo" class="button primary" type="button">Choose photo</button>
+            <h3 class="upload-title">Drop your item photos here</h3>
+            <p class="upload-caption" id="upload-rules">Up to 5 JPG, PNG or WebP photos, 8 MiB each and 20 MiB total.</p>
+            <button id="choose-photo" class="button primary" type="button">Choose photos</button>
           </div>
           <article class="sample-card">
             <div class="sample-image"><img src="./assets/headphones.webp" alt="Black over-ear headphones beside a blank paper tag"></div>
             <div class="sample-body">
               <span class="sample-label">Sample photo</span>
               <h3>Over-ear headphones</h3>
-              <button id="try-sample" class="text-button" type="button">Use sample <svg class="icon" aria-hidden="true"><use href="#icon-arrow"/></svg></button>
+              <button id="try-sample" class="text-button" type="button">Use sample photo <svg class="icon" aria-hidden="true"><use href="#icon-arrow"/></svg></button>
             </div>
           </article>
         </div>
-        <input id="photo-input" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose item photo" aria-describedby="upload-rules" hidden>
+        <input id="photo-input" type="file" multiple accept="image/jpeg,image/png,image/webp" aria-label="Choose item photos" aria-describedby="upload-rules" hidden>
         <div id="selection-view" class="selection-grid" hidden>
-          <div class="preview-box"><img id="selected-image" alt="Selected item"></div>
+          <div class="selection-photos">
+            <div class="preview-box"><img id="selected-image" alt="Selected cover photo"></div>
+            <section id="selection-gallery" class="photo-gallery" aria-label="Listing photos">
+                <div class="gallery-heading">
+                  <h3>Listing photos</h3><span class="gallery-count" data-photo-count></span>
+                </div>
+                <ol class="gallery-photos" data-photo-list aria-label="Photos in listing order"></ol>
+                <label class="button secondary gallery-add">
+                  Add photos
+                  <input type="file" class="visually-hidden" data-add-photos multiple accept="image/jpeg,image/png,image/webp" aria-label="Add photos" aria-describedby="upload-rules">
+                </label>
+                <p class="gallery-status" data-photo-message role="status"></p>
+              </section>
+          </div>
           <div class="selection-details">
             <span id="selection-source" class="source-tag"></span>
             <h3 id="selection-name"></h3>
             <p id="selection-note"></p>
+            <div class="identification-options">
+              <label class="field method-field" id="identification-method-field">Identification method
+                <select id="identification-method">
+                  <option value="live" disabled>Black Box identification</option>
+                  <option value="manual" selected>Enter details manually</option>
+                </select>
+              </label>
+              <div id="identification-key-box">
+                <p id="identification-key-note">Enter a valid API key in the launcher to use Black Box identification.</p>
+                <button id="recheck-identification-key" type="button" class="text-button">Check connection</button>
+              </div>
+            </div>
+            <details id="advanced-models" class="advanced-models">
+              <summary>Advanced</summary>
+              <p>Choose an OpenAI model for each task on this item.</p>
+              <div class="model-fields">
+                <label class="field">Photo identification<select id="model-identification"></select></label>
+                <label class="field">Price research<select id="model-research"></select></label>
+                <label class="field">Independent fallback estimate<select id="model-estimate"></select></label>
+              </div>
+              <p id="connection-hint" role="status"></p>
+              <button id="check-connection" type="button" class="text-button" disabled>Check connection</button>
+            </details>
             <div class="actions">
-              <button id="identify" type="button" class="button primary">Identify photo</button>
-              <button id="manual" type="button" class="button secondary">Enter details manually</button>
+              <button id="identify" type="button" class="button primary">Start</button>
             </div>
             <button id="change-photo" type="button" class="text-button">Change photo</button>
           </div>
         </div>
         <form id="review-view" hidden>
           <div class="review-grid">
-            <div class="review-photo"><div class="preview-box"><img id="review-image" alt="Item photo for comparison"></div><span id="review-source" class="source-tag"></span></div>
+            <div class="review-photo">
+              <div class="preview-box"><img id="review-image" alt="Listing cover photo for comparison"></div>
+              <span id="review-source" class="source-tag"></span>
+              <section id="review-gallery" class="photo-gallery" aria-label="Listing photos">
+                <div class="gallery-heading">
+                  <h3>Listing photos</h3><span class="gallery-count" data-photo-count></span>
+                </div>
+                <ol class="gallery-photos" data-photo-list aria-label="Photos in listing order"></ol>
+                <label class="button secondary gallery-add">
+                  Add photos
+                  <input type="file" class="visually-hidden" data-add-photos multiple accept="image/jpeg,image/png,image/webp" aria-label="Add photos" aria-describedby="upload-rules">
+                </label>
+                <p class="gallery-status" data-photo-message role="status"></p>
+              </section>
+              <button type="button" class="text-button recheck-photos" data-recheck-photos aria-describedby="photo-recheck-note" hidden>Identify these additional photos with Black Box</button>
+              <button type="button" id="cancel-photo-check" class="text-button" hidden>Cancel photo check</button>
+              <p id="photo-recheck-note" class="gallery-status" hidden>Enter a valid OpenAI API key in the launcher, select Save key, then check the connection.</p>
+              <button type="button" id="review-check-connection" class="text-button" hidden>Check connection</button>
+            </div>
             <div class="fields">
+              <section id="photo-suggestions" class="photo-suggestions" aria-labelledby="photo-suggestions-title" hidden>
+                <h3 id="photo-suggestions-title">Suggested changes</h3>
+                <p>Choose the details you want to apply.</p>
+                <ul id="photo-suggestions-list"></ul>
+                <div class="actions">
+                  <button type="button" id="apply-photo-suggestions" class="button primary">Apply suggestions</button>
+                  <button type="button" id="dismiss-photo-suggestions" class="button secondary">Dismiss</button>
+                </div>
+              </section>
               <div id="flags" class="notice flags" hidden><strong>Check before listing</strong><ul id="flag-list"></ul></div>
               <div class="form-grid">
-                <label class="field">Category<input name="category" placeholder="e.g. Over-ear headphones" maxlength="180"></label>
-                <label class="field">Brand<input name="brand" placeholder="Unknown" maxlength="180"></label>
-                <label class="field">Model<input name="model" placeholder="Unknown" maxlength="180"></label>
-                <label class="field">Color<input name="color" placeholder="Unknown" maxlength="180"></label>
+                <label class="field field-wide">Item name (optional)<input name="name" placeholder="Enter the product name if you know it" maxlength="240"></label>
+                <label class="field">Category<input name="category" placeholder="e.g. Over-ear headphones" maxlength="240"></label>
+                <label class="field">Brand<input name="brand" placeholder="Unknown" maxlength="240"></label>
+                <label class="field">Model<input name="model" placeholder="Unknown" maxlength="240"></label>
+                <label class="field">Color<input name="color" placeholder="Unknown" maxlength="240"></label>
                 <label class="field field-wide">Condition<input name="condition" placeholder="e.g. Light wear on ear cushions" maxlength="300"></label>
+                <label class="field field-wide">Visible features<textarea name="visibleDetails" rows="2" maxlength="600" placeholder="e.g. Padded headband and oval ear cushions"></textarea></label>
+                <label class="field field-wide">Included items<input name="included" placeholder="e.g. Headphones and carrying case" maxlength="300"></label>
+                <label class="field field-wide">Seller notes<textarea name="notes" rows="2" maxlength="1000" placeholder="Add test results, defects, or other details you can confirm."></textarea></label>
               </div>
             </div>
           </div>
           <div class="actions form-actions">
             <button type="button" id="back-photo" class="button secondary">Back to photo</button>
-            <button type="submit" class="button primary">Create listing draft <svg class="icon" aria-hidden="true"><use href="#icon-arrow"/></svg></button>
+            <button type="submit" class="button primary" aria-describedby="pricing-consent-note">Create listing draft <svg class="icon" aria-hidden="true"><use href="#icon-arrow"/></svg></button>
           </div>
+          <p id="pricing-consent-note"></p>
         </form>
         <form id="draft-view" hidden>
           <div class="draft-fields">
             <label class="field">Listing title<input id="listing-title" maxlength="250" required></label>
             <label class="field">Description<textarea id="listing-description" rows="6" maxlength="10000" required></textarea></label>
+            <section class="pricing-panel" aria-labelledby="price-heading">
+              <h3 id="price-heading">Asking price</h3>
+              <p id="lookup-status" role="status" aria-live="polite" aria-atomic="true" hidden><span id="lookup-status-text"></span></p>
+              <p id="price-basis"></p>
+              <div class="price-strategies">
+                <div class="price-options" role="group" aria-label="Suggested asking prices">
+                  <button type="button" data-price="quick" aria-pressed="false" disabled>Quick sale<strong>-</strong></button>
+                  <button type="button" data-price="price" aria-pressed="false" disabled>Resellio recommended price<strong>-</strong></button>
+                  <button type="button" data-price="maximum" aria-pressed="false" disabled>Maximum profit<strong>-</strong></button>
+                </div>
+                <div id="price-confidence" hidden>
+                  <div class="confidence-summary">
+                    <div class="confidence-heading"><span id="confidence-label">Confidence in the Resellio recommended price</span><strong id="confidence-score"></strong></div>
+                    <div id="confidence-meter" role="meter" aria-labelledby="confidence-label" aria-describedby="confidence-note confidence-reasons" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                      <span id="confidence-fill"></span>
+                    </div>
+                    <p id="confidence-note"></p>
+                  </div>
+                  <div class="confidence-reasons" role="group" aria-labelledby="confidence-reasons-heading">
+                    <h4 id="confidence-reasons-heading">Why this score?</h4>
+                    <ul id="confidence-reasons"></ul>
+                  </div>
+                </div>
+              </div>
+              <label class="field asking-price">Your asking price (USD)<input type="number" id="listing-price" min="0" max="99999999.99" step="0.01" inputmode="decimal" placeholder="Enter a price" aria-describedby="price-choice"></label>
+              <div class="asking-price-range">
+                <input id="asking-price-slider" type="range" min="0" max="1000" step="1" value="0" aria-label="Adjust your asking price in whole US dollars" aria-describedby="price-choice">
+                <div class="price-range-bounds" aria-hidden="true"><span>$0.00</span><span id="asking-price-upper">$1,000.00</span></div>
+              </div>
+              <p id="price-choice"></p>
+              <details id="price-comparisons" hidden>
+                <summary>View pricing evidence</summary>
+                <p id="price-match"></p>
+                <ul id="price-rows"></ul>
+              </details>
+            </section>
           </div>
           <div class="actions form-actions">
-            <button type="button" id="copy-listing" class="button primary"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg>Copy listing</button>
-            <button type="button" id="download-listing" class="button secondary"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg>Download .txt</button>
+            <button type="button" id="choose-marketplace" class="button primary">Choose marketplace <svg class="icon" aria-hidden="true"><use href="#icon-arrow"/></svg></button>
+            <button type="button" id="copy-listing" class="button secondary"><svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg>Copy listing</button>
+            <button type="button" id="download-listing" class="button secondary"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg>Download text file</button>
           </div>
           <p id="export-status" class="export-status" role="status"></p>
           <div class="actions">
@@ -108,13 +302,109 @@
             <button type="button" id="new-listing" class="text-button">Start another listing</button>
           </div>
         </form>
+        <div id="marketplace-view" hidden>
+          <fieldset class="market-choices" id="market-choices">
+            <legend>Marketplace</legend>
+            <div class="market-tabs">
+              <label class="market-option"><input type="radio" name="marketplace" value="ebay"><img class="choice-mark" src="./assets/marketplaces/ebay.svg" alt="eBay"></label>
+              <label class="market-option"><input type="radio" name="marketplace" value="facebook"><img class="choice-mark facebook-mark" src="./assets/marketplaces/facebook.svg" alt=""> Facebook Marketplace</label>
+              <label class="market-option"><input type="radio" name="marketplace" value="offerup"><img class="choice-mark" src="./assets/marketplaces/offerup.svg" alt="OfferUp"></label>
+            </div>
+          </fieldset>
+          <header id="market-banner" class="destination-masthead" hidden>
+            <img class="destination-mark" alt=""><span class="destination-name"></span><span class="mock-label">Simulated listing</span>
+          </header>
+          <form id="market-form" hidden>
+            <div class="market-grid">
+              <div class="market-photo">
+                <div class="preview-box"><img id="market-photo" alt="Item photo for this listing"></div>
+                <p id="market-filename" class="photo-filename"></p>
+                <div id="market-thumbnails" class="listing-thumbnails" role="group" aria-label="Marketplace photos" hidden></div>
+                <details class="market-item-facts" open><summary>Reviewed item details</summary><dl id="market-item" class="receipt-details"></dl>
+                  <button type="button" id="market-edit-details" class="text-button">Edit item details</button>
+                </details>
+              </div>
+              <fieldset class="market-fields">
+                <legend id="market-form-title">eBay listing</legend>
+                <div class="form-grid">
+                  <label class="field field-wide">Listing title<input id="market-title" maxlength="250" required></label>
+                  <label class="field field-wide">Description<textarea id="market-description" rows="5" maxlength="10000" required></textarea></label>
+                  <div class="field" id="market-price-field">
+                    <div id="saved-price-controls" hidden>
+                      <h3>Set new price</h3>
+                      <p>Current saved price <strong id="saved-price-current"></strong></p>
+                      <div class="saved-price-presets" role="group" aria-label="Adjust the saved asking price">
+                        <button type="button" class="button secondary" data-saved-adjust="-30" aria-label="Decrease the saved price by 30 percent" aria-pressed="false">−30%</button>
+                        <button type="button" class="button secondary" data-saved-adjust="-15" aria-label="Decrease the saved price by 15 percent" aria-pressed="false">−15%</button>
+                        <button type="button" class="button secondary" data-saved-adjust="15" aria-label="Increase the saved price by 15 percent" aria-pressed="false">+15%</button>
+                      </div>
+                    </div>
+                    <label for="market-price" id="market-price-label">Asking price (USD)</label>
+                    <input id="market-price" type="number" min="0" max="99999999.99" step="0.01" inputmode="decimal" aria-describedby="market-price-note" required>
+                    <small id="market-price-note" class="nominal-note" hidden>Placeholder price. Market value is unknown.</small>
+                    <div id="saved-price-actions" hidden>
+                      <button type="button" class="button primary" id="saved-price-save">Save new price</button>
+                      <a href="#account" id="saved-price-reopen" hidden>Open latest listing from Account</a>
+                      <p id="saved-price-status" role="status" aria-live="polite"></p>
+                    </div>
+                  </div>
+                </div>
+                <p class="market-shared-note">Edits to the title, description, and price also update your draft.</p>
+                <p id="market-lookup-status" class="posting-status" role="status" hidden></p>
+                <fieldset id="market-options" class="market-fields market-options">
+                  <legend id="market-options-title">eBay options</legend>
+                  <div class="form-grid" data-market="ebay">
+                    <label class="field">Sale format<select id="ebay-format"><option>Fixed price</option><option>Auction</option></select></label>
+                    <label class="field">Returns<select id="ebay-returns"><option>No returns</option><option>30-day returns</option></select></label>
+                  </div>
+                  <div class="form-grid" data-market="facebook" hidden>
+                    <label class="field">Delivery method<select id="facebook-delivery"><option>Local pickup</option><option>Shipping</option><option>Pickup or shipping</option></select></label>
+                    <label class="field">Availability<select id="facebook-availability"><option>Single item</option><option>Multiple available</option></select></label>
+                  </div>
+                  <div class="form-grid" data-market="offerup" hidden>
+                    <label class="field">Price flexibility<select id="offerup-pricing"><option>Open to offers</option><option>Firm price</option></select></label>
+                    <label class="field">Pickup preference<select id="offerup-pickup"><option>Public meetup</option><option>Buyer pickup</option></select></label>
+                  </div>
+                </fieldset>
+              </fieldset>
+            </div>
+          </form>
+          <div class="actions form-actions">
+            <button type="button" id="market-back" class="button secondary">Back to draft</button>
+            <button type="submit" id="mock-post" form="market-form" class="button primary" hidden>Preview simulated listing</button>
+          </div>
+        </div>
+        <div id="posted-view" hidden>
+          <article id="posted-preview" class="destination-preview" aria-labelledby="posted-title">
+            <header id="posted-branding" class="destination-masthead">
+              <img class="destination-mark" alt=""><span id="posted-market" class="destination-name"></span><span class="mock-label">Simulated listing</span>
+            </header>
+            <div class="market-receipt">
+              <div class="receipt-gallery">
+                <img id="posted-photo" class="receipt-photo" alt="Item photo in the simulated listing">
+                <div id="posted-thumbnails" class="listing-thumbnails" role="group" aria-label="Listing photos" hidden></div>
+              </div>
+              <div class="market-summary"><h3 id="posted-title"></h3>
+                <div id="posted-details"><p id="posted-price"></p><p id="posted-price-note" class="nominal-note" hidden>Placeholder price. Market value is unknown.</p><dl id="posted-facts" class="receipt-details"></dl></div>
+              </div>
+            </div>
+          </article>
+          <p id="posted-status" class="posting-status" role="status" aria-live="polite"></p>
+          <div class="actions form-actions">
+            <button id="posted-price-edit" type="button" class="button secondary" hidden>Set new price</button>
+            <button id="posted-back" type="button" class="button secondary">Edit simulated listing</button>
+            <button id="posted-publish" type="button" class="button primary">Post simulated listing</button>
+            <button id="posted-signin" type="button" class="button secondary" hidden>Sign in to save</button>
+            <button id="posted-account" type="button" class="button secondary" hidden>View account</button>
+            <button id="posted-new" type="button" class="text-button">Start another listing</button>
+          </div>
+        </div>
+        <form id="sale-entry-form" hidden></form>
         <noscript>Enable JavaScript to use the listing studio.</noscript>
       </section>
     </div>
+    </div>
+    <noscript>Enable JavaScript to use Resellio.</noscript>
   </main>
-  <footer class="footer">
-    <span>Resellio · Team Green · COMP 490</span>
-    <a href="https://github.com/tklassy/Comp490TeamGreenPOC" target="_blank" rel="noopener">Source code <svg class="icon" aria-hidden="true"><use href="#icon-external"/></svg></a>
-  </footer>
 </body>
 </html>

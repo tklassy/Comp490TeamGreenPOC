@@ -7,6 +7,11 @@
     "color": "Black",
     "condition": ""
   },
+  "listingHints": {
+    "visibleDetails": "The ear cups have oval cushions, and the headband is padded.",
+    "productSummary": "The oval cushions fit around the ears, and the padded headband spreads the weight across the top of the head.",
+    "estimatedPriceUsd": null
+  },
   "reviewFlags": [
     "Check the inside of the headband or ear cup for a brand and model number.",
     "Inspect the ear cushions and test the audio before describing the condition."
