@@ -1,0 +1,14 @@
+{
+  "source": "sample",
+  "item": {
+    "category": "Over-ear headphones",
+    "brand": "",
+    "model": "",
+    "color": "Black",
+    "condition": ""
+  },
+  "reviewFlags": [
+    "Check the inside of the headband or ear cup for a brand and model number.",
+    "Inspect the ear cushions and test the audio before describing the condition."
+  ]
+}
