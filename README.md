@@ -1,5 +1,7 @@
 # Resellio
 
+[Resellio Webpage] (https://tklassy.github.io/Comp490TeamGreenWebpage/)
+
 Team Green's COMP 490 proof of concept turns photos of an item into an editable, priced listing and a simulated marketplace post.
 
 ![Resellio listing studio with photo upload and the team’s headphone example](docs/listing-studio.png)
