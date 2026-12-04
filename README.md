@@ -6,19 +6,33 @@ Team Green's COMP 490 proof of concept turns photos of an item into an editable,
 
 ## Run locally
 
-On Windows, double-click **ResellioLauncher.cmd**. Choose **Open in browser** for the default browser or **Open as app** for a dedicated web app window using an installed copy of Google Chrome or Microsoft Edge. Both modes connect to the same local server and account database. To use live identification and pricing, choose **Enter API Key**, paste the key into the masked field, and choose **Save key**. The launcher keeps the entered key in memory until it closes. Manual entry works without a key.
+### Windows
 
-The launcher finds Python 3.10 or newer, including installations bundled with Unity WebGL. Leave the launcher open during use. **Close** or the launcher's **X** shuts down the local server.
+Double-click **ResellioLauncher.cmd** in the project folder. The launcher finds Python 3.10 or newer, including installations bundled with Unity WebGL. **Open as app** uses an installed copy of Google Chrome or Microsoft Edge.
 
-The app window has its own browser profile. Sign in once in each launch mode to access the same saved listings. Closing the app window leaves the launcher available to reopen it. Closing the launcher ends the local session with the API key and closes its app window.
+### Linux
 
-The sample runs without a package install or API key. You can also start the server manually from the project folder with Python 3.10 or newer.
+You need a graphical desktop, Python 3.10 or newer, and Tkinter. Open a terminal in the project folder (the one containing `server.py`) and run the launcher.
 
-```powershell
-py -3 server.py
+```sh
+python3 ResellioLinuxLauncher
 ```
 
-On macOS or Linux, use `python3 server.py`. Open [Resellio on localhost](http://127.0.0.1:8000). Press `Ctrl+C` in the terminal to stop the server.
+You can also run `./ResellioLinuxLauncher` directly. If your ZIP extractor dropped the executable permission, use the Python command above or run `chmod +x ResellioLinuxLauncher` once. **Open as app** uses an installed Chromium, Google Chrome, or Microsoft Edge executable on your path. If the default port is busy, run `python3 ResellioLinuxLauncher --port 8080`.
+
+If Tkinter or a graphical desktop is unavailable, run `python3 server.py --launcher` for terminal controls. Press **K** to enter a key, **O** to request the default browser, or **Enter** to stop the server.
+
+### macOS
+
+**macOS desktop launcher coming soon.** To use the studio now, run `python3 server.py` from the project folder with Python 3.10 or newer. Open [Resellio on localhost](http://127.0.0.1:8000) and press `Ctrl+C` in the terminal when finished.
+
+### Using the Windows and Linux launchers
+
+- Choose **Enter API Key** to paste a key into the masked field before or after starting the studio. Confirm with **Save key** on Windows or **OK** on Linux. The launcher keeps the entered key in memory until it closes. The sample and manual entry work without a key.
+- Choose **Open in browser** for your default browser or **Open as app** for a dedicated window. Both use the same local accounts and saved listings. The app window has its own browser profile, so sign in once in each mode.
+- Leave the launcher open during use. **Close** or the launcher's **X** stops the server and closes its dedicated app window. Closing just the app window lets you reopen it from the launcher.
+
+For a manual start on Windows, run `py -3 server.py` and open the localhost address printed in the terminal.
 
 ## Try the demo
 
@@ -48,7 +62,7 @@ For an uploaded item, a configured OpenAI API key enables the background check w
 
 ## Black Box identification
 
-1. Open **ResellioLauncher.cmd**, choose **Enter API Key**, save the masked key, and open either launch mode. Select **Check connection** on the website if you added the key after opening it.
+1. Open the Windows or Linux launcher, choose **Enter API Key**, confirm the masked key, and open either launch mode. Select **Check connection** on the website if you added the key after opening it.
 2. Choose or drop the photos, select **Black Box identification** or **Enter details manually**, and press **Start**. Black Box sends the ordered photos together with the [identification prompt](web/assets/recognition-prompt.txt) in one request. Manual entry opens the item details for you to complete. A later check of additional photos includes the new views and up to one earlier photo for context.
 3. Before pressing **Start**, open **Advanced** to select the models independently for photo identification, completed-sales research, and the text-only fallback estimate. API usage is billed to the account associated with the key when a request runs.
 
@@ -66,6 +80,7 @@ The launcher also accepts `OPENAI_API_KEY` from its environment at startup. The 
 | --- | --- |
 | `server.py` | Serves the web app and handles identification requests |
 | `desktop_launcher.py` | Windows launcher and masked key entry |
+| `ResellioLinuxLauncher` | Linux desktop launcher and masked key entry |
 | `accounts.py` | Local accounts, sessions, and saved simulated listings |
 | `recognition/` | Price research, estimate validation, and earlier classifier materials |
 | `web/` | Photo selection, editable review, listing generation and export |

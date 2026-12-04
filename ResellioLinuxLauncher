@@ -1,0 +1,308 @@
+#!/usr/bin/env python3
+"""Resellio desktop launcher for Linux."""
+
+import argparse
+import errno
+import hashlib
+import os
+from pathlib import Path
+import shutil
+import signal
+import socket
+import subprocess
+import sys
+from threading import Thread
+
+import server
+
+
+PROJECT_TAG = hashlib.sha256(os.fsencode(Path(__file__).resolve().parent)).hexdigest()[:16]
+
+
+class LinuxBrowsers:
+    """Open the user's default browser or an independently owned Chromium app."""
+
+    browser_names = (
+        "chromium", "chromium-browser", "google-chrome", "google-chrome-stable",
+        "microsoft-edge", "microsoft-edge-stable",
+    )
+
+    def __init__(self, port):
+        self.executable = next((path for name in self.browser_names if (path := shutil.which(name))), None)
+        data = Path(os.environ.get("XDG_DATA_HOME") or "")
+        if not data.is_absolute():
+            data = Path.home() / ".local" / "share"
+        browser = Path(self.executable).name if self.executable else "chromium"
+        # Chromium's Snap can write to its per-user data area on Ubuntu.
+        if self.executable == "/snap/bin/chromium" or (
+            browser == "chromium-browser" and Path("/snap/bin/chromium").is_file()
+        ):
+            data = Path.home() / "snap" / "chromium" / "common"
+        self.profile = data / "resellio" / "browser" / f"{PROJECT_TAG}-{int(port)}" / browser
+        self._owned = []
+
+    @staticmethod
+    def _environment():
+        return {key: value for key, value in os.environ.items() if key.upper() != "OPENAI_API_KEY"}
+
+    @classmethod
+    def _launch(cls, args):
+        return subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL, start_new_session=True, env=cls._environment())
+
+    @staticmethod
+    def _startup_code(process):
+        try:
+            return process.wait(timeout=0.35)
+        except subprocess.TimeoutExpired:
+            return None
+
+    def open_default(self, url):
+        for name, args in (("xdg-open", []), ("gio", ["open"]), ("sensible-browser", [])):
+            opener = shutil.which(name)
+            if not opener:
+                continue
+            try:
+                child = self._launch([opener, *args, url])
+            except OSError:
+                continue
+            code = self._startup_code(child)
+            if code is None:
+                # A desktop opener may wait until the personal browser closes.
+                Thread(target=child.wait, daemon=True).start()
+            if code in (None, 0):
+                return
+        raise OSError("Could not open the default browser. Check your desktop's default web browser setting.")
+
+    def _raise_existing_window(self):
+        # On X11, raise this launcher's window without matching titles shared with personal tabs.
+        tool = shutil.which("wmctrl")
+        if not tool:
+            return False
+        owned_pids = {str(child.pid) for child in self._owned}
+        options = {"timeout": 1, "stderr": subprocess.DEVNULL, "env": self._environment()}
+        try:
+            windows = subprocess.run([tool, "-lp"], stdout=subprocess.PIPE, text=True, errors="replace", **options)
+            for line in windows.stdout.splitlines():
+                columns = line.split(None, 3)
+                if len(columns) >= 3 and columns[2] in owned_pids:
+                    return subprocess.run([tool, "-i", "-a", columns[0]], stdout=subprocess.DEVNULL, **options).returncode == 0
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+        return False
+
+    def open_app(self, url):
+        if not self.executable:
+            raise OSError("Install Chromium, Google Chrome, or Microsoft Edge to open the app window.")
+        self.profile.mkdir(mode=0o700, parents=True, exist_ok=True)
+        self._owned = [child for child in self._owned if child.poll() is None]
+        if self._owned and self._raise_existing_window():
+            return
+        child = self._launch([self.executable, "--app=" + url, "--user-data-dir=" + str(self.profile),
+                              "--no-first-run", "--no-default-browser-check", "--disable-sync",
+                              "--disable-background-mode"])
+        code = self._startup_code(child)
+        if code is None:
+            self._owned.append(child)
+        elif code or not self._owned:
+            raise OSError("The app window could not start. Close any existing Resellio app window and try again.")
+        # Chromium can forward a reopen request to our existing profile owner and exit with zero.
+
+    def close(self):
+        for child in self._owned:
+            if child.poll() is None:
+                child.terminate()
+                try:
+                    child.wait(timeout=3)
+                except subprocess.TimeoutExpired:
+                    child.kill()
+                    child.wait(timeout=3)
+        self._owned.clear()
+
+
+class StudioServer:
+    """One loopback server and API key for the lifetime of the launcher."""
+
+    def __init__(self, port):
+        self.port = port
+        self.key = ""
+        self.app = self.worker = None
+
+    def set_key(self, value):
+        value = value.strip()
+        if not value or not value.isascii() or not value.isprintable() or " " in value:
+            raise ValueError("Enter a single key without spaces or control characters.")
+        self.key = value
+        if self.app is not None:
+            self.app.session_api_key = value
+
+    def start(self):
+        if self.app is None:
+            app = server.LocalServer(("127.0.0.1", self.port), server.LauncherHandler)
+            app.session_api_key = self.key
+            worker = Thread(target=app.serve_forever, kwargs={"poll_interval": 0.1},
+                            name="Resellio HTTP server", daemon=True)
+            try:
+                worker.start()
+            except RuntimeError:
+                app.server_close()
+                raise
+            self.app, self.worker = app, worker
+        return f"http://127.0.0.1:{self.app.server_port}/"
+
+    def close(self):
+        self.key = ""
+        if self.app is not None:
+            self.app.session_api_key = ""
+            self.app.shutdown()
+            self.worker.join()
+            self.app.server_close()
+            self.app = self.worker = None
+
+
+def claim_launcher(port):
+    """A second launch wakes the existing window for this user, project and port."""
+    address = f"\0resellio-{os.getuid()}-{PROJECT_TAG}-{port}"
+    listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    try:
+        listener.bind(address)
+        listener.listen()
+        listener.setblocking(False)
+        return listener
+    except OSError as error:
+        listener.close()
+        if error.errno != errno.EADDRINUSE:
+            raise
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
+        client.settimeout(1)
+        client.connect(address)
+    return None
+
+
+def show_launcher(root, port, listener):
+    import tkinter as tk
+    from tkinter import messagebox, simpledialog, ttk
+
+    studio = StudioServer(port)
+    browsers = LinuxBrowsers(port)
+    status = tk.StringVar(root, "Ready. An API key is optional.")
+    root.title("Resellio")
+    root.columnconfigure(0, weight=1)
+    frame = ttk.Frame(root, padding=(20, 16))
+    frame.grid(sticky="nsew")
+    for column in (0, 1):
+        frame.columnconfigure(column, weight=1, uniform="actions")
+
+    def open_studio(as_app=False):
+        try:
+            address = studio.start()
+        except OSError as error:
+            if error.errno == errno.EADDRINUSE:
+                status.set(f"Port {port} is in use. Close its server or choose a different port.")
+            else:
+                status.set(f"Could not start the local server on port {port}.")
+            return
+        try:
+            if as_app:
+                browsers.open_app(address)
+            else:
+                browsers.open_default(address)
+        except OSError:
+            status.set(f"Could not open the browser. The studio is running at {address}")
+            return
+        status.set("App window open." if as_app else "Studio running in your default browser.")
+
+    def enter_key():
+        while True:
+            value = simpledialog.askstring("Enter API Key", "OpenAI API key for this session",
+                                           parent=root, show="*")
+            if value is None:
+                return
+            try:
+                studio.set_key(value)
+            except ValueError as error:
+                messagebox.showerror("Enter API Key", str(error), parent=root)
+            else:
+                status.set("API key set for this session.")
+                return
+
+    ttk.Label(frame, text="Resellio", font=("serif", 23, "bold")).grid(
+        row=0, column=0, columnspan=2, sticky="w")
+    ttk.Label(frame, text="Choose where to open your listing studio.").grid(
+        row=1, column=0, columnspan=2, sticky="w", pady=(2, 14))
+    default_button = ttk.Button(frame, text="Open in browser", command=open_studio)
+    default_button.grid(row=2, column=0, sticky="ew", padx=(0, 5))
+    app_button = ttk.Button(frame, text="Open as app", command=lambda: open_studio(True))
+    app_button.grid(row=2, column=1, sticky="ew", padx=(5, 0))
+    if not browsers.executable:
+        app_button.state(["disabled"])
+        hint = "App mode requires Chromium, Chrome, or Edge."
+    else:
+        hint = "App mode opens a dedicated web app window."
+    ttk.Label(frame, text=hint).grid(row=3, column=0, columnspan=2, sticky="w", pady=(6, 10))
+    ttk.Separator(frame).grid(row=4, column=0, columnspan=2, sticky="ew")
+    ttk.Button(frame, text="Enter API Key", command=enter_key).grid(row=5, column=0, sticky="w", pady=10)
+    ttk.Button(frame, text="Close", command=root.quit).grid(row=5, column=1, sticky="e", pady=10)
+    ttk.Label(frame, textvariable=status, wraplength=370).grid(row=6, column=0, columnspan=2, sticky="w")
+    default_button.focus_set()
+    root.protocol("WM_DELETE_WINDOW", root.quit)
+
+    def check_activation():
+        nonlocal timer
+        try:
+            connection, _ = listener.accept()
+        except BlockingIOError:
+            pass
+        else:
+            connection.close()
+            root.deiconify()
+            window = root.grab_current() or root
+            window.lift()
+            window.focus_force()
+        timer = root.after(200, check_activation)
+
+    timer = root.after(0, check_activation)
+    try:
+        root.mainloop()
+    finally:
+        root.after_cancel(timer)
+        try:
+            studio.close()
+        finally:
+            browsers.close()
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Open the Resellio Linux desktop launcher.")
+    parser.add_argument("--port", default=8000, type=int, help="local server port (default: 8000)")
+    args = parser.parse_args()
+    if not 1 <= args.port <= 65535:
+        parser.error("Choose a port from 1 to 65535.")
+    if sys.version_info < (3, 10) or not sys.platform.startswith("linux"):
+        parser.exit(1, "The Linux launcher requires Linux and Python 3.10 or newer.\n")
+    fallback = f"For terminal controls, run python3 server.py --launcher --port {args.port}.\n"
+    try:
+        import tkinter as tk
+    except ImportError:
+        parser.exit(1, "Install Tkinter for your system Python to open the graphical launcher. " + fallback)
+    try:
+        listener = claim_launcher(args.port)
+    except OSError as error:
+        parser.exit(1, f"Could not open the launcher for port {args.port}: {error}.\n")
+    if listener is None:
+        return
+    with listener:
+        try:
+            root = tk.Tk(className="Resellio")
+        except tk.TclError:
+            parser.exit(1, "Resellio needs a graphical desktop session with a working Tk display. " + fallback)
+        try:
+            signal.signal(signal.SIGTERM, lambda *_: root.quit())
+            signal.signal(signal.SIGINT, lambda *_: root.quit())
+            show_launcher(root, args.port, listener)
+        finally:
+            root.destroy()
+
+
+if __name__ == "__main__":
+    main()
